@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Spin Karo, Role Pao 🎯</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #1a1a2e;
+    min-height: 100vh;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 2rem 1rem;
+  }
+  .app {
+    background: #16213e;
+    border-radius: 24px;
+    padding: 2rem;
+    max-width: 520px;
+    width: 100%;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.5);
+    border: 1px solid #0f3460;
+  }
+  .header { margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: flex-start; }
+  h1 { font-size: 22px; font-weight: 700; color: #e0e0ff; }
+  .subtitle { font-size: 13px; color: #6677aa; margin-top: 3px; }
+  .sound-btn { background: none; border: 1px solid #0f3460; border-radius: 999px; padding: 5px 12px; font-size: 12px; cursor: pointer; color: #8899cc; }
+  .sound-btn:hover { background: #0f3460; }
+
+  .add-row { display: flex; gap: 8px; margin-bottom: 1rem; }
+  .add-row input {
+    flex: 1; padding: 10px 14px; border-radius: 12px;
+    border: 1px solid #0f3460; background: #0f3460;
+    color: #e0e0ff; font-size: 14px; outline: none; transition: border-color 0.2s;
+  }
+  .add-row input::placeholder { color: #4455aa; }
+  .add-row input:focus { border-color: #7F77DD; }
+  .add-row button {
+    padding: 10px 18px; border-radius: 12px; border: none;
+    background: #7F77DD; font-size: 14px; cursor: pointer;
+    font-weight: 700; color: #fff; transition: background 0.15s;
+  }
+  .add-row button:hover { background: #6a62c4; }
+
+  .names-list { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 1.25rem; min-height: 36px; }
+  .name-tag {
+    display: flex; align-items: center; gap: 6px;
+    padding: 6px 14px; border-radius: 999px;
+    font-size: 15px; font-weight: 800; border: 2px solid;
+    letter-spacing: 0.01em;
+  }
+  .name-tag button { background: none; border: none; cursor: pointer; font-size: 16px; padding: 0; line-height: 1; opacity: 0.7; }
+  .name-tag button:hover { opacity: 1; }
+
+  .section-label { font-size: 12px; color: #4455aa; text-transform: uppercase; letter-spacing: 0.07em; margin: 0 0 8px; }
+  .mode-row { display: flex; gap: 8px; margin-bottom: 1.5rem; flex-wrap: wrap; }
+  .mode-btn {
+    flex: 1; min-width: 80px; padding: 9px; border-radius: 10px;
+    border: 1px solid #0f3460; background: #0f3460;
+    font-size: 13px; cursor: pointer; color: #8899cc; transition: all 0.15s;
+  }
+  .mode-btn:hover { background: #1a2a5e; }
+  .mode-btn.active { background: #7F77DD; color: #fff; border-color: #7F77DD; font-weight: 700; }
+
+  .wheel-wrap { position: relative; width: 300px; height: 300px; margin: 0 auto 6px; }
+  canvas#wheel { border-radius: 50%; display: block; }
+  .needle {
+    position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
+    width: 0; height: 0;
+    border-left: 11px solid transparent;
+    border-right: 11px solid transparent;
+    border-top: 30px solid #e0e0ff;
+    z-index: 10;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.6));
+  }
+  .center-dot {
+    position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%,-50%);
+    width: 22px; height: 22px; border-radius: 50%;
+    background: #16213e; border: 3px solid #7F77DD; z-index: 10;
+  }
+
+  .spin-count { text-align: center; font-size: 12px; color: #4455aa; margin: 4px 0 1rem; }
+  .spin-btn {
+    display: block; width: 100%; padding: 14px; border-radius: 14px; border: none;
+    background: linear-gradient(135deg, #7F77DD, #D4537E);
+    font-size: 16px; cursor: pointer; font-weight: 700;
+    color: #fff; margin-bottom: 1.25rem;
+    transition: opacity 0.15s; letter-spacing: 0.03em;
+  }
+  .spin-btn:hover { opacity: 0.88; }
+  .spin-btn:disabled { opacity: 0.3; cursor: default; }
+
+  .result-box {
+    border-radius: 16px; padding: 1.5rem; text-align: center;
+    border: 1px solid #2a1f5e; background: #1a1040; display: none; margin-bottom: 1rem;
+  }
+  .result-emoji { font-size: 44px; margin-bottom: 8px; animation: pop 0.4s ease; }
+  .result-name { font-size: 36px; font-weight: 900; color: #e0e0ff; margin-bottom: 6px; animation: pop 0.4s ease; }
+  .result-role { font-size: 15px; color: #8899cc; margin-bottom: 4px; }
+  .result-removed { font-size: 12px; color: #D4537E; margin-bottom: 1rem; font-weight: 600; }
+  .replay-btn {
+    padding: 8px 20px; border-radius: 10px; border: 1px solid #7F77DD;
+    background: transparent; font-size: 13px; cursor: pointer; color: #9999ee; font-weight: 600;
+  }
+  .replay-btn:hover { background: #7F77DD22; }
+
+  .divider { border: none; border-top: 1px solid #0f3460; margin: 1.25rem 0; }
+  .history-label {
+    font-size: 12px; color: #4455aa; text-transform: uppercase;
+    letter-spacing: 0.06em; margin: 0 0 8px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .history-label button { font-size: 11px; color: #4455aa; background: none; border: none; cursor: pointer; }
+  .history-list { display: flex; flex-direction: column; gap: 6px; max-height: 160px; overflow-y: auto; }
+  .history-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 12px; border-radius: 8px; background: #0f3460;
+    font-size: 14px; color: #c0c8ee; font-weight: 700;
+  }
+  .history-item .h-role { color: #4455aa; font-size: 12px; font-weight: 400; }
+
+  .confetti-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 9999; }
+
+  @keyframes pop { 0% { transform: scale(0.6); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+
+  @media (max-width: 400px) {
+    .app { padding: 1.25rem; }
+    .wheel-wrap { width: 260px; height: 260px; }
+    canvas#wheel { width: 260px !important; height: 260px !important; }
+  }
+</style>
+</head>
+<body>
+
+<canvas class="confetti-canvas" id="confetti-canvas"></canvas>
+
+<div class="app">
+  <div class="header">
+    <div>
+      <h1>Spin Karo, Role Pao 🎯</h1>
+      <p class="subtitle">Naam daalo, spin karo — kismat decide karegi!</p>
+    </div>
+    <button class="sound-btn" id="sound-btn" onclick="toggleSound()">🔊 On</button>
+  </div>
+
+  <div class="add-row">
+    <input type="text" id="name-input" placeholder="Dost ka naam likho..." maxlength="16" />
+    <button onclick="addName()">+ Add</button>
+  </div>
+  <div class="names-list" id="names-list"></div>
+
+  <p class="section-label">Game chuno:</p>
+  <div class="mode-row">
+    <button class="mode-btn active" onclick="setMode(this,'🙈','Chhupega','Dhundega')">Hide &amp; Seek</button>
+    <button class="mode-btn" onclick="setMode(this,'👆','IT hai!','Safe hai')">Tag / Pakdam</button>
+    <button class="mode-btn" onclick="setMode(this,'🚀','Pehle shuru!','Baad mein')">Kaun Pehle?</button>
+    <button class="mode-btn" onclick="setMode(this,'👑','Dealer','Player')">Card Game</button>
+  </div>
+
+  <div class="wheel-wrap">
+    <div class="needle"></div>
+    <canvas id="wheel" width="300" height="300"></canvas>
+    <div class="center-dot"></div>
+  </div>
+  <p class="spin-count" id="spin-count">Abhi tak: 0 spins</p>
+
+  <button class="spin-btn" id="spin-btn" onclick="spin()">🎰 Spin Karo!</button>
+
+  <div class="result-box" id="result-box">
+    <div class="result-emoji" id="result-emoji"></div>
+    <p class="result-name" id="result-name"></p>
+    <p class="result-role" id="result-role"></p>
+    <p class="result-removed" id="result-removed"></p>
+    <button class="replay-btn" onclick="spin()">Phir se spin karo ↻</button>
+  </div>
+
+  <div id="history-section" style="display:none;">
+    <hr class="divider">
+    <p class="history-label">Pichhle results <button onclick="clearHistory()">Clear</button></p>
+    <div class="history-list" id="history-list"></div>
+  </div>
+</div>
+
+<script>
+const COLORS = [
+  ['#3C3489','#CECBF6'],
+  ['#085041','#9FE1CB'],
+  ['#712B13','#F5C4B3'],
+  ['#72243E','#F4C0D1'],
+  ['#3B6D11','#C0DD97'],
+  ['#854F0B','#FAC775'],
+  ['#0C447C','#B5D4F4'],
+  ['#A32D2D','#F7C1C1']
+];
+
+let names = ['Rahul','Priya','Amir','Sneha'];
+let angle = 0, spinning = false, spinCount = 0, history = [], soundOn = true;
+let winnerEmoji = '🙈', winnerRole = 'Chhupega', loserRole = 'Dhundega';
+
+function toggleSound() {
+  soundOn = !soundOn;
+  document.getElementById('sound-btn').textContent = soundOn ? '🔊 On' : '🔇 Off';
+}
+
+function setMode(btn, emoji, w, l) {
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  winnerEmoji = emoji; winnerRole = w; loserRole = l;
+  document.getElementById('result-box').style.display = 'none';
+}
+
+function addName() {
+  const inp = document.getElementById('name-input');
+  const val = inp.value.trim();
+  if (!val || names.includes(val) || names.length >= 10) return;
+  names.push(val); inp.value = '';
+  renderTags(); drawWheel();
+  if (names.length >= 2) document.getElementById('spin-btn').disabled = false;
+}
+
+function removeName(n) {
+  names = names.filter(x => x !== n);
+  renderTags(); drawWheel();
+  document.getElementById('result-box').style.display = 'none';
+}
+
+function renderTags() {
+  document.getElementById('names-list').innerHTML = names.map((n,i) => {
+    const [bg,fg] = COLORS[i % COLORS.length];
+    return `<span class="name-tag" style="background:${bg};color:${fg};border-color:${fg}">${n}<button onclick="removeName('${n}')" style="color:${fg}">×</button></span>`;
+  }).join('');
+}
+
+function drawWheel(highlight = -1) {
+  const canvas = document.getElementById('wheel');
+  const ctx = canvas.getContext('2d');
+  const cx = 150, cy = 150, r = 146;
+  ctx.clearRect(0,0,300,300);
+  if (!names.length) {
+    ctx.fillStyle = '#0f3460';
+    ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#4455aa'; ctx.font = '14px sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('Naam add karo...', cx, cy);
+    return;
+  }
+  const slice = (Math.PI*2)/names.length;
+  names.forEach((name,i) => {
+    const s = angle + i*slice, e = s+slice;
+    const [bg,fg] = COLORS[i % COLORS.length];
+    ctx.beginPath(); ctx.moveTo(cx,cy); ctx.arc(cx,cy,r,s,e); ctx.closePath();
+    ctx.fillStyle = i===highlight ? fg : bg;
+    ctx.fill();
+    ctx.strokeStyle = '#16213e'; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.save(); ctx.translate(cx,cy); ctx.rotate(s+slice/2);
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = i===highlight ? bg : fg;
+    ctx.font = `800 ${names.length > 6 ? 12 : 15}px sans-serif`;
+    ctx.fillText(name, r-10, 0);
+    ctx.restore();
+  });
+  ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2);
+  ctx.strokeStyle = '#0f3460'; ctx.lineWidth = 2; ctx.stroke();
+}
+
+function playTick() {
+  if (!soundOn) return;
+  try {
+    const ac = new (window.AudioContext||window.webkitAudioContext)();
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.connect(g); g.connect(ac.destination);
+    o.frequency.value = 500+Math.random()*400;
+    g.gain.setValueAtTime(0.08, ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime+0.04);
+    o.start(); o.stop(ac.currentTime+0.04);
+  } catch(e){}
+}
+
+function playWin() {
+  if (!soundOn) return;
+  try {
+    const ac = new (window.AudioContext||window.webkitAudioContext)();
+    [523,659,784,1046].forEach((f,i) => {
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.connect(g); g.connect(ac.destination);
+      o.frequency.value = f;
+      const t = ac.currentTime+i*0.12;
+      g.gain.setValueAtTime(0.15,t);
+      g.gain.exponentialRampToValueAtTime(0.001,t+0.18);
+      o.start(t); o.stop(t+0.18);
+    });
+  } catch(e){}
+}
+
+function launchConfetti() {
+  const canvas = document.getElementById('confetti-canvas');
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+  const pieces = Array.from({length:100}, () => ({
+    x: Math.random()*canvas.width, y: -10,
+    vx: (Math.random()-0.5)*5, vy: Math.random()*4+2,
+    color: ['#CECBF6','#9FE1CB','#F5C4B3','#F4C0D1','#C0DD97','#FAC775','#B5D4F4','#F7C1C1'][Math.floor(Math.random()*8)],
+    size: Math.random()*9+4, rot: Math.random()*360, rotV: (Math.random()-0.5)*8
+  }));
+  let frames = 0;
+  function draw() {
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    pieces.forEach(p => {
+      p.x+=p.vx; p.y+=p.vy; p.vy+=0.08; p.rot+=p.rotV;
+      ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot*Math.PI/180);
+      ctx.fillStyle=p.color; ctx.fillRect(-p.size/2,-p.size/2,p.size,p.size);
+      ctx.restore();
+    });
+    if (++frames < 110) requestAnimationFrame(draw);
+    else ctx.clearRect(0,0,canvas.width,canvas.height);
+  }
+  draw();
+}
+
+function spin() {
+  if (spinning || names.length < 2) return;
+  spinning = true;
+  document.getElementById('spin-btn').disabled = true;
+  document.getElementById('result-box').style.display = 'none';
+
+  const extra = Math.PI*2*(7+Math.random()*5);
+  const duration = 3500+Math.random()*1000;
+  const startAngle = angle, start = performance.now();
+  let lastTick = -1;
+
+  function easeOut(t){ return 1-Math.pow(1-t,4); }
+
+  function frame(now) {
+    const t = Math.min((now-start)/duration, 1);
+    angle = startAngle + extra*easeOut(t);
+    const slice = (Math.PI*2)/names.length;
+    const norm = ((Math.PI*1.5-angle)%(Math.PI*2)+Math.PI*2)%(Math.PI*2);
+    const cur = Math.floor(norm/slice)%names.length;
+    if (cur!==lastTick){ playTick(); lastTick=cur; }
+    drawWheel();
+    if (t<1){ requestAnimationFrame(frame); return; }
+
+    angle = angle%(Math.PI*2);
+    const finalNorm = ((Math.PI*1.5-angle)%(Math.PI*2)+Math.PI*2)%(Math.PI*2);
+    const idx = Math.floor(finalNorm/slice)%names.length;
+    drawWheel(idx);
+
+    const winner = names[idx];
+    spinCount++;
+    document.getElementById('spin-count').textContent = `Abhi tak: ${spinCount} spin${spinCount>1?'s':''}`;
+
+    history.unshift({name:winner, role:winnerRole, emoji:winnerEmoji});
+    if(history.length>10) history.pop();
+    renderHistory();
+
+    document.getElementById('result-emoji').textContent = winnerEmoji;
+    document.getElementById('result-name').textContent = winner;
+    document.getElementById('result-role').textContent = `${winner} — ${winnerRole}! Baaki sab ${loserRole}.`;
+    document.getElementById('result-removed').textContent = `✓ ${winner} ka naam wheel se hata diya gaya`;
+    document.getElementById('result-box').style.display = 'block';
+
+    playWin(); launchConfetti();
+
+    setTimeout(() => {
+      names = names.filter(n => n !== winner);
+      renderTags();
+      drawWheel();
+      spinning = false;
+      if (names.length >= 2) {
+        document.getElementById('spin-btn').disabled = false;
+      } else {
+        document.getElementById('spin-btn').disabled = true;
+        document.getElementById('spin-count').textContent = '🎉 Sabka number aa gaya! Nayi game ke liye naam add karo.';
+      }
+    }, 1800);
+  }
+  requestAnimationFrame(frame);
+}
+
+function renderHistory() {
+  const sec = document.getElementById('history-section');
+  const list = document.getElementById('history-list');
+  if (!history.length){ sec.style.display='none'; return; }
+  sec.style.display='block';
+  list.innerHTML = history.map((h) =>
+    `<div class="history-item"><span>${h.emoji} ${h.name}</span><span class="h-role">${h.role}</span></div>`
+  ).join('');
+}
+
+function clearHistory() {
+  history=[]; spinCount=0;
+  document.getElementById('spin-count').textContent='Abhi tak: 0 spins';
+  document.getElementById('history-section').style.display='none';
+}
+
+document.getElementById('name-input').addEventListener('keydown', e => { if(e.key==='Enter') addName(); });
+renderTags(); drawWheel();
+</script>
+</body>
+</html>
